@@ -1,9 +1,9 @@
-# Peter Pan con ocarina
+# ZeldaOc
 
 > **Instalación automática en 1 comando (Windows PowerShell):** copia, pega y pulsa **Enter**.
 
 ```powershell
-irm https://raw.githubusercontent.com/sanjurjogon-crypto/Peter-Pan-con-ocarina/main/instalar.ps1 | iex
+irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.ps1 | iex
 ```
 
 ## ¿Qué hace exactamente?
@@ -24,7 +24,7 @@ irm https://raw.githubusercontent.com/sanjurjogon-crypto/Peter-Pan-con-ocarina/m
 ## Opción alternativa (con doble clic)
 
 1. Pulsa **Code → Download ZIP** (o clona el repo).
-2. Descomprime y haz doble clic en **[`Instalar-Peter-Pan.bat`](Instalar-Peter-Pan.bat)**.
+2. Descomprime y haz doble clic en **[`Instalar-ZeldaOc.bat`](Instalar-ZeldaOc.bat)**.
 
 ---
 

@@ -1,6 +1,6 @@
-# Peter Pan con ocarina - Instalador automatico de Longshot Launcher + Zelda OoT
+# ZeldaOc - Instalador automatico de Longshot Launcher + Zelda OoT
 # Uso en PowerShell:
-#   irm https://raw.githubusercontent.com/sanjurjogon-crypto/Peter-Pan-con-ocarina/main/instalar.ps1 | iex
+#   irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.ps1 | iex
 
 param(
     [string]$NupPath,
@@ -153,7 +153,7 @@ function Find-ZeldaNup {
     return $null
 }
 
-Write-Title "Peter Pan con ocarina: Longshot Launcher + Zelda OoT"
+Write-Title "ZeldaOc: Longshot Launcher + Zelda OoT"
 
 # ------------------------------------------------------------------
 # 1. Consultar ultima version oficial de LongshotLauncher
@@ -166,7 +166,7 @@ $exeAsset = $null
 $shaAsset = $null
 
 try {
-    $headers = @{ "User-Agent" = "Peter-Pan-con-Ocarina-Installer" }
+    $headers = @{ "User-Agent" = "ZeldaOc-Installer" }
     $releases = Invoke-RestMethod -Uri $ApiReleasesUrl -Headers $headers
     if ($IncludeNightly) {
         $release = $releases | Select-Object -First 1
@@ -245,7 +245,7 @@ if (-not $needDownload -and $alreadyPath) {
 
     if ($shaAsset) {
         try {
-            $sumsText = Invoke-RestMethod -Uri $shaAsset.browser_download_url -Headers @{ "User-Agent" = "Peter-Pan-con-Ocarina-Installer" }
+            $sumsText = Invoke-RestMethod -Uri $shaAsset.browser_download_url -Headers @{ "User-Agent" = "ZeldaOc-Installer" }
             $expectedLine = ($sumsText -split "`r?`n") | Where-Object { $_ -match "\s+\*?$([regex]::Escape($exeAsset.name))$" } | Select-Object -First 1
             if ($expectedLine) {
                 $expectedHash = ($expectedLine.Trim() -split "\s+")[0].ToLowerInvariant()
