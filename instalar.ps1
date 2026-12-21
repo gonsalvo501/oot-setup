@@ -225,15 +225,19 @@ if (-not [string]::IsNullOrWhiteSpace($InstallPath)) {
     $requestedTarget = $env:ZELDA_DRIVE
 } else {
     Write-Host "  Discos disponibles en este equipo:" -ForegroundColor White
-    $fsDrives = Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Root -and (Test-Path $_.Root) }
-    foreach ($drv in $fsDrives) {
-        $freeGb = if ($null -ne $drv.Free) { [Math]::Round($drv.Free / 1GB, 1) } else { "?" }
-        Write-Host ("    - {0}  ({1} GB libres)" -f $drv.Root, $freeGb) -ForegroundColor Gray
+    $sysRoot = ($env:SystemDrive.TrimEnd('\') + "\")
+    $driveInfos = [System.IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady }
+    foreach ($di in $driveInfos) {
+        $freeGb = [Math]::Round($di.AvailableFreeSpace / 1GB, 1)
+        $totalGb = [Math]::Round($di.TotalSize / 1GB, 1)
+        $lbl = if ([string]::IsNullOrWhiteSpace($di.VolumeLabel)) { "Disco local" } else { $di.VolumeLabel }
+        $sysTag = if ($di.Name.Equals($sysRoot, [System.StringComparison]::OrdinalIgnoreCase)) { " [Sistema/Windows]" } else { "" }
+        Write-Host ("    - {0}  [{1}]  {2} GB libres de {3} GB{4}" -f $di.Name, $lbl, $freeGb, $totalGb, $sysTag) -ForegroundColor Gray
     }
     Write-Host ""
-    Write-Host "  Si eliges un disco (ej: D o D:\ZeldaOc), TODO (launcher, compilador, cache y ~31 GB" -ForegroundColor DarkGray
-    Write-Host "  del juego compilado) se guardara ahi en modo portable sin ocupar espacio en C:." -ForegroundColor DarkGray
-    $ans = Read-Host "  Disco o carpeta de destino (Enter = instalacion normal en AppData)"
+    Write-Host "  El juego compilado ocupa ~31 GB. Si eliges un disco (ej: C, D o D:\ZeldaOc)," -ForegroundColor DarkGray
+    Write-Host "  TODO (launcher, compilador, cache y juego) se guardara ahi en modo portable." -ForegroundColor DarkGray
+    $ans = Read-Host "  Letra de disco o carpeta (Enter = AppData en $sysRoot)"
     if (-not [string]::IsNullOrWhiteSpace($ans)) {
         $requestedTarget = $ans
     }
