@@ -224,22 +224,82 @@ if (-not [string]::IsNullOrWhiteSpace($InstallPath)) {
 } elseif (-not [string]::IsNullOrWhiteSpace($env:ZELDA_DRIVE)) {
     $requestedTarget = $env:ZELDA_DRIVE
 } else {
-    Write-Host "  Discos disponibles en este equipo:" -ForegroundColor White
     $sysRoot = ($env:SystemDrive.TrimEnd('\') + "\")
-    $driveInfos = [System.IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady }
-    foreach ($di in $driveInfos) {
+    $driveInfos = @([System.IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -ne [System.IO.DriveType]::CDRom })
+
+    if ($driveInfos.Count -eq 0) {
+        throw "No se detectaron discos disponibles para instalar."
+    }
+
+    Write-Host "  Elige en que disco quieres instalar TODO (launcher, compilador, cache y ~31 GB del juego):" -ForegroundColor White
+    Write-Host ""
+    for ($i = 0; $i -lt $driveInfos.Count; $i++) {
+        $di = $driveInfos[$i]
+        $num = $i + 1
         $freeGb = [Math]::Round($di.AvailableFreeSpace / 1GB, 1)
         $totalGb = [Math]::Round($di.TotalSize / 1GB, 1)
         $lbl = if ([string]::IsNullOrWhiteSpace($di.VolumeLabel)) { "Disco local" } else { $di.VolumeLabel }
         $sysTag = if ($di.Name.Equals($sysRoot, [System.StringComparison]::OrdinalIgnoreCase)) { " [Sistema/Windows]" } else { "" }
-        Write-Host ("    - {0}  [{1}]  {2} GB libres de {3} GB{4}" -f $di.Name, $lbl, $freeGb, $totalGb, $sysTag) -ForegroundColor Gray
+        $spaceWarn = if ($freeGb -lt 35) { " [Poco espacio: <35 GB]" } else { "" }
+        $color = if ($freeGb -lt 35) { "Yellow" } else { "Cyan" }
+        Write-Host ("    [{0}] {1}  [{2}]  {3} GB libres de {4} GB{5}{6}" -f $num, $di.Name, $lbl, $freeGb, $totalGb, $sysTag, $spaceWarn) -ForegroundColor $color
     }
+    $optCustom = $driveInfos.Count + 1
+    $optAppData = $driveInfos.Count + 2
+    Write-Host ("    [{0}] Escribir una carpeta personalizada" -f $optCustom) -ForegroundColor Gray
+    Write-Host ("    [{0}] Instalacion estandar en AppData ({1})" -f $optAppData, $sysRoot) -ForegroundColor Gray
     Write-Host ""
-    Write-Host "  El juego compilado ocupa ~31 GB. Si eliges un disco (ej: C, D o D:\ZeldaOc)," -ForegroundColor DarkGray
-    Write-Host "  TODO (launcher, compilador, cache y juego) se guardara ahi en modo portable." -ForegroundColor DarkGray
-    $ans = Read-Host "  Letra de disco o carpeta (Enter = AppData en $sysRoot)"
-    if (-not [string]::IsNullOrWhiteSpace($ans)) {
-        $requestedTarget = $ans
+
+    while ($true) {
+        $sel = (Read-Host "  Elige una opcion (1-$optAppData)").Trim()
+        if ([string]::IsNullOrWhiteSpace($sel)) {
+            Write-Warn "Por favor elige un numero de disco de la lista."
+            continue
+        }
+
+        $chosenDrive = $null
+        if ($sel -match '^\d+$') {
+            $idx = [int]$sel
+            if ($idx -ge 1 -and $idx -le $driveInfos.Count) {
+                $chosenDrive = $driveInfos[$idx - 1]
+            } elseif ($idx -eq $optCustom) {
+                $customPath = (Read-Host "  Escribe la ruta completa (ej: D:\Juegos\ZeldaOc)").Trim()
+                if (-not [string]::IsNullOrWhiteSpace($customPath)) {
+                    $requestedTarget = $customPath
+                    break
+                }
+                continue
+            } elseif ($idx -eq $optAppData) {
+                $requestedTarget = $null
+                break
+            } else {
+                Write-Warn "Opcion fuera de rango. Elige entre 1 y $optAppData."
+                continue
+            }
+        } elseif ($sel -match '^([A-Za-z]):?\\?$') {
+            $letterRoot = $Matches[1].ToUpperInvariant() + ":\"
+            $chosenDrive = $driveInfos | Where-Object { $_.Name.Equals($letterRoot, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+            if (-not $chosenDrive) {
+                Write-Warn "No se encontro el disco $letterRoot."
+                continue
+            }
+        } else {
+            Write-Warn "Entrada no valida. Escribe el numero (1-$optAppData) o la letra del disco."
+            continue
+        }
+
+        if ($chosenDrive) {
+            $chosenFreeGb = [Math]::Round($chosenDrive.AvailableFreeSpace / 1GB, 1)
+            if ($chosenFreeGb -lt 35) {
+                Write-Warn "El disco $($chosenDrive.Name) solo tiene $chosenFreeGb GB libres (el juego compilado necesita ~31 GB)."
+                $confirmLow = (Read-Host "  Continuar en $($chosenDrive.Name) de todas formas? [s/N]").Trim().ToLowerInvariant()
+                if ($confirmLow -notin @("s", "si", "y", "yes")) {
+                    continue
+                }
+            }
+            $requestedTarget = $chosenDrive.Name
+            break
+        }
     }
 }
 

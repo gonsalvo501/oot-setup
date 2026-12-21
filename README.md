@@ -8,8 +8,8 @@ irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.p
 
 ### Instalar todo en un disco específico (ej. `D:` o un SSD externo)
 
-Al ejecutar el comando anterior, el instalador te mostrará los discos disponibles (con sus GB libres) y te preguntará dónde instalar:
-- Si escribes una letra o ruta (por ejemplo `D` o `D:\ZeldaOc`), creará ahí la **instalación portable oficial de Longshot**:
+Antes de descargar o instalar nada, el instalador detecta automáticamente los discos disponibles en tu equipo (con su nombre y GB libres) y te da a elegir con un menú numerado (`[1]`, `[2]`, etc.):
+- Al elegir cualquier disco (por ejemplo `C:\` o `D:\`), creará ahí la **instalación portable oficial de Longshot** (`<Disco>:\ZeldaOc\`):
   ```text
   D:\ZeldaOc\
   ├── LongshotLauncher.exe
@@ -18,8 +18,8 @@ Al ejecutar el comando anterior, el instalador te mostrará los discos disponibl
       ├── cache\         (caché de compilación y shaders)
       └── data\          (ajustes, perfiles, partidas, Longshot.exe y ~31 GB del juego)
   ```
-  De este modo **no ocupa espacio en `C:`**.
-- Si solo pulsas **Enter**, se instala en la ruta estándar de Windows (`%LOCALAPPDATA%\Programs\LongshotLauncher`).
+  De este modo **todo se guarda en ese disco**.
+- También incluye opción de escribir una carpeta personalizada o usar la instalación estándar en `AppData`.
 
 Si quieres indicarlo directamente en **1 sola línea sin preguntas** (cambia `D` por tu disco):
 
