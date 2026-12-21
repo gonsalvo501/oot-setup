@@ -6,16 +6,41 @@
 irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.ps1 | iex
 ```
 
+### Instalar todo en un disco específico (ej. `D:` o un SSD externo)
+
+Al ejecutar el comando anterior, el instalador te mostrará los discos disponibles (con sus GB libres) y te preguntará dónde instalar:
+- Si escribes una letra o ruta (por ejemplo `D` o `D:\ZeldaOc`), creará ahí la **instalación portable oficial de Longshot**:
+  ```text
+  D:\ZeldaOc\
+  ├── LongshotLauncher.exe
+  └── Longshot\
+      ├── .portable      (activa el modo portable oficial)
+      ├── cache\         (caché de compilación y shaders)
+      └── data\          (ajustes, perfiles, partidas, Longshot.exe y ~31 GB del juego)
+  ```
+  De este modo **no ocupa espacio en `C:`**.
+- Si solo pulsas **Enter**, se instala en la ruta estándar de Windows (`%LOCALAPPDATA%\Programs\LongshotLauncher`).
+
+Si quieres indicarlo directamente en **1 sola línea sin preguntas** (cambia `D` por tu disco):
+
+```powershell
+$env:ZELDA_DRIVE="D"; irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.ps1 | iex
+```
+
+*(O una carpeta concreta con `$env:ZELDA_INSTALL_DIR="E:\Juegos\Zelda"`).*
+
+---
+
 ## ¿Qué hace exactamente?
 
 1. **Comprueba la última versión oficial de Longshot Launcher** desde [`git.magicbean.dev/MagicBeanDev/LongshotLauncher`](https://git.magicbean.dev/MagicBeanDev/LongshotLauncher/releases).
    - Si ya tienes esa misma versión descargada/instalada, **no vuelve a descargarla**.
-   - Si falta o hay una versión oficial más nueva, la descarga, verifica su `SHA256` y la deja instalada en `%LOCALAPPDATA%\Programs\LongshotLauncher\LongshotLauncher.exe` (con acceso directo en el Escritorio y Menú Inicio).
+   - Si falta o hay una versión oficial más nueva, la descarga, verifica su `SHA256` y la instala en el disco elegido (con acceso directo en el Escritorio y Menú Inicio).
 2. **Busca automáticamente tu archivo de Zelda** en el ordenador con el nombre exacto:
    ```text
    The Legend of Zelda Ocarina of Time [0400486024DEC000][v131072].nup
    ```
-   *(Busca en Descargas, Escritorio, Documentos, Games y resto de unidades; si no lo encuentra, abre una ventana para seleccionarlo).*
+   *(Busca en la carpeta destino, Descargas, Escritorio, Documentos, Games y resto de unidades; si no lo encuentra, abre una ventana para seleccionarlo).*
 3. **Vincula automáticamente ese archivo al port** (`launcher-settings.json` / `settings.json` / perfil activo de Longshot).
 4. **Abre Longshot Launcher (el port, no la partida)** con el archivo ya vinculado para que **solo quede construir el juego**.
 

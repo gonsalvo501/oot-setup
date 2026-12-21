@@ -1,9 +1,13 @@
 # ZeldaOc - Instalador automatico de Longshot Launcher + Zelda OoT
 # Uso en PowerShell:
 #   irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.ps1 | iex
+# Para elegir disco directamente en 1 linea (ejemplo disco D:):
+#   $env:ZELDA_DRIVE="D"; irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.ps1 | iex
 
 param(
     [string]$NupPath,
+    [string]$Drive,
+    [string]$InstallPath,
     [switch]$IncludeNightly,
     [switch]$NoLaunch
 )
@@ -16,11 +20,6 @@ $ProgressPreference = "SilentlyContinue"
 $TargetNupName = "The Legend of Zelda Ocarina of Time [0400486024DEC000][v131072].nup"
 $FallbackNupPattern = "*0400486024DEC000*.nup"
 $ApiReleasesUrl = "https://git.magicbean.dev/api/v1/repos/MagicBeanDev/LongshotLauncher/releases?limit=25"
-
-$InstallDir = Join-Path $env:LOCALAPPDATA "Programs\LongshotLauncher"
-$InstalledExe = Join-Path $InstallDir "LongshotLauncher.exe"
-$LauncherHome = Join-Path $env:LOCALAPPDATA "LongshotLauncher"
-$DataProfilesDir = Join-Path $env:LOCALAPPDATA "Longshot\data\profiles"
 
 function Write-Title($text) {
     Write-Host ""
@@ -103,13 +102,70 @@ function Get-ExeProductVersion([string]$exePath) {
     return $null
 }
 
-function Find-ZeldaNup {
+function Resolve-TargetLayout([string]$rawTarget) {
+    $trimmed = if ($rawTarget) { $rawTarget.Trim().Trim('"') } else { "" }
+    if ([string]::IsNullOrWhiteSpace($trimmed)) {
+        return @{
+            IsPortable = $false
+            InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\LongshotLauncher")
+            InstalledExe = (Join-Path $env:LOCALAPPDATA "Programs\LongshotLauncher\LongshotLauncher.exe")
+            LauncherHome = (Join-Path $env:LOCALAPPDATA "LongshotLauncher")
+            DataProfilesDir = (Join-Path $env:LOCALAPPDATA "Longshot\data\profiles")
+            PortableContainer = $null
+        }
+    }
+
+    # Si solo pasan letra de disco ("D" o "D:" o "D:\"), instalar en D:\ZeldaOc
+    if ($trimmed -match '^([A-Za-z]):?\\?$') {
+        $letter = $Matches[1].ToUpperInvariant()
+        $targetDir = "${letter}:\ZeldaOc"
+    } else {
+        $targetDir = $trimmed.TrimEnd('\')
+        if ($targetDir -match '^[A-Za-z]:$') {
+            $targetDir = "$targetDir\ZeldaOc"
+        }
+    }
+
+    $driveRoot = [System.IO.Path]::GetPathRoot($targetDir)
+    if ($driveRoot -and -not (Test-Path $driveRoot)) {
+        throw "La unidad o ruta '$driveRoot' no existe o no esta conectada."
+    }
+
+    # Evitar carpetas reservadas por el modo portable de LongshotLauncher
+    $container = Join-Path $targetDir "Longshot"
+    $reserved = @(
+        (Join-Path $env:USERPROFILE "Games\Longshot"),
+        (Join-Path $env:LOCALAPPDATA "Longshot"),
+        (Join-Path $env:APPDATA "Longshot")
+    )
+    foreach ($r in $reserved) {
+        if ($container.Equals($r, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $targetDir = Join-Path $targetDir "ZeldaOc"
+            $container = Join-Path $targetDir "Longshot"
+            break
+        }
+    }
+
+    return @{
+        IsPortable = $true
+        InstallDir = $targetDir
+        InstalledExe = (Join-Path $targetDir "LongshotLauncher.exe")
+        LauncherHome = (Join-Path $container "data")
+        DataProfilesDir = (Join-Path $container "data\profiles")
+        PortableContainer = $container
+        PortableCache = (Join-Path $container "cache")
+        PortableMarker = (Join-Path $container ".portable")
+    }
+}
+
+function Find-ZeldaNup([string]$preferredDir) {
     $shellDownloads = $null
     try {
         $shellDownloads = (New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path
     } catch {}
 
     $priorityRoots = @(
+        $preferredDir,
         (Get-Location).Path,
         $shellDownloads,
         (Join-Path $env:USERPROFILE "Downloads"),
@@ -156,6 +212,52 @@ function Find-ZeldaNup {
 Write-Title "ZeldaOc: Longshot Launcher + Zelda OoT"
 
 # ------------------------------------------------------------------
+# 0. Elegir disco / carpeta de instalacion
+# ------------------------------------------------------------------
+$requestedTarget = $null
+if (-not [string]::IsNullOrWhiteSpace($InstallPath)) {
+    $requestedTarget = $InstallPath
+} elseif (-not [string]::IsNullOrWhiteSpace($Drive)) {
+    $requestedTarget = $Drive
+} elseif (-not [string]::IsNullOrWhiteSpace($env:ZELDA_INSTALL_DIR)) {
+    $requestedTarget = $env:ZELDA_INSTALL_DIR
+} elseif (-not [string]::IsNullOrWhiteSpace($env:ZELDA_DRIVE)) {
+    $requestedTarget = $env:ZELDA_DRIVE
+} else {
+    Write-Host "  Discos disponibles en este equipo:" -ForegroundColor White
+    $fsDrives = Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Root -and (Test-Path $_.Root) }
+    foreach ($drv in $fsDrives) {
+        $freeGb = if ($null -ne $drv.Free) { [Math]::Round($drv.Free / 1GB, 1) } else { "?" }
+        Write-Host ("    - {0}  ({1} GB libres)" -f $drv.Root, $freeGb) -ForegroundColor Gray
+    }
+    Write-Host ""
+    Write-Host "  Si eliges un disco (ej: D o D:\ZeldaOc), TODO (launcher, compilador, cache y ~31 GB" -ForegroundColor DarkGray
+    Write-Host "  del juego compilado) se guardara ahi en modo portable sin ocupar espacio en C:." -ForegroundColor DarkGray
+    $ans = Read-Host "  Disco o carpeta de destino (Enter = instalacion normal en AppData)"
+    if (-not [string]::IsNullOrWhiteSpace($ans)) {
+        $requestedTarget = $ans
+    }
+}
+
+$layout = Resolve-TargetLayout $requestedTarget
+$InstallDir = $layout.InstallDir
+$InstalledExe = $layout.InstalledExe
+$LauncherHome = $layout.LauncherHome
+$DataProfilesDir = $layout.DataProfilesDir
+
+if ($layout.IsPortable) {
+    New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+    New-Item -ItemType Directory -Force -Path $layout.LauncherHome | Out-Null
+    New-Item -ItemType Directory -Force -Path $layout.PortableCache | Out-Null
+    if (-not (Test-Path $layout.PortableMarker)) {
+        [System.IO.File]::WriteAllBytes($layout.PortableMarker, @())
+    }
+    Write-Ok "Modo portable activado en: $InstallDir (todo se guardara en este disco)"
+} else {
+    Write-Ok "Instalacion estandar en: $InstallDir"
+}
+
+# ------------------------------------------------------------------
 # 1. Consultar ultima version oficial de LongshotLauncher
 # ------------------------------------------------------------------
 Write-Title "1/4 Comprobando ultima version oficial de Longshot"
@@ -192,6 +294,7 @@ try {
 # Comprobar si ya esta descargada la ultima version
 $existingCandidates = @(
     $InstalledExe,
+    (Join-Path $env:LOCALAPPDATA "Programs\LongshotLauncher\LongshotLauncher.exe"),
     (Join-Path $env:LOCALAPPDATA "LongshotLauncher\LongshotLauncher.exe")
 )
 $dlFolder = Join-Path $env:USERPROFILE "Downloads"
@@ -203,7 +306,7 @@ if (Test-Path $dlFolder) {
 $needDownload = $true
 $alreadyPath = $null
 
-foreach ($cand in $existingCandidates) {
+foreach ($cand in ($existingCandidates | Select-Object -Unique)) {
     if (Test-Path $cand) {
         $ver = Get-ExeProductVersion $cand
         if (-not $targetTag -or ($ver -and $ver -eq $targetTag)) {
@@ -288,7 +391,7 @@ $resolvedNup = $null
 if (-not [string]::IsNullOrWhiteSpace($NupPath) -and (Test-Path $NupPath)) {
     $resolvedNup = (Resolve-Path -LiteralPath $NupPath).Path
 } else {
-    $resolvedNup = Find-ZeldaNup
+    $resolvedNup = Find-ZeldaNup $InstallDir
 }
 
 if (-not $resolvedNup) {
@@ -367,6 +470,9 @@ if (Test-Path $DataProfilesDir) {
 # ------------------------------------------------------------------
 Write-Title "4/4 Todo listo - Iniciando Longshot Launcher"
 Write-Host "  El juego ya esta vinculado. Solo te queda pulsar Construir/Build en el launcher." -ForegroundColor White
+if ($layout.IsPortable) {
+    Write-Host "  Carpeta portable completa: $InstallDir" -ForegroundColor Gray
+}
 Write-Host ""
 
 if (-not $NoLaunch) {
