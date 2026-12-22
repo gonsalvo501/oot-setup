@@ -1,8 +1,8 @@
 # ZeldaOc - Instalador automatico de Longshot Launcher + Zelda OoT
 # Uso en PowerShell:
-#   irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.ps1 | iex
+#   irm https://raw.githubusercontent.com/gonsalvo501/ZeldaOc/main/instalar.ps1 | iex
 # Para elegir disco directamente en 1 linea (ejemplo disco D:):
-#   $env:ZELDA_DRIVE="D"; irm https://raw.githubusercontent.com/sanjurjogon-crypto/ZeldaOc/main/instalar.ps1 | iex
+#   $env:ZELDA_DRIVE="D"; irm https://raw.githubusercontent.com/gonsalvo501/ZeldaOc/main/instalar.ps1 | iex
 
 param(
     [string]$NupPath,
