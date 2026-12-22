@@ -3,7 +3,7 @@
 > **Instalación automática en 1 comando (Windows PowerShell):** copia, pega y pulsa **Enter**.
 
 ```powershell
-irm https://raw.githubusercontent.com/gonsalvo501/ZeldaOc/main/instalar.ps1 | iex
+irm https://raw.githubusercontent.com/gonsalvo501/oot-setup/main/instalar.ps1 | iex
 ```
 
 ### Instalar todo en un disco específico (ej. `D:` o un SSD externo)
@@ -24,7 +24,7 @@ Antes de descargar o instalar nada, el instalador detecta automáticamente los d
 Si quieres indicarlo directamente en **1 sola línea sin preguntas** (cambia `D` por tu disco):
 
 ```powershell
-$env:ZELDA_DRIVE="D"; irm https://raw.githubusercontent.com/gonsalvo501/ZeldaOc/main/instalar.ps1 | iex
+$env:ZELDA_DRIVE="D"; irm https://raw.githubusercontent.com/gonsalvo501/oot-setup/main/instalar.ps1 | iex
 ```
 
 *(O una carpeta concreta con `$env:ZELDA_INSTALL_DIR="E:\Juegos\Zelda"`).*
